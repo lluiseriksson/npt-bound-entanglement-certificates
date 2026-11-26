@@ -1,0 +1,18 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C01",
+  "mode": "werner_and_local_maps",
+  "payload": {
+    "local_dim": 8,
+    "werner_alpha": 23,
+    "werner_beta": 3,
+    "werner_denom": 1448,
+    "verify_explicit_matrix": true,
+    "l_tr": 5,
+    "l_t": 3,
+    "m_tr": 18,
+    "m_id": 37,
+    "scale_gamma": 37,
+    "n_copies_check": 1
+  }
+}

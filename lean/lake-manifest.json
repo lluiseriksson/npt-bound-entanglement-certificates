@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "npt_bound_ent_cert",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

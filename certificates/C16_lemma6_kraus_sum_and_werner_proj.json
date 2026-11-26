@@ -1,0 +1,53 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C16",
+  "mode": "coherence_and_bell_fidelity",
+  "payload": {
+    "submode": "separable_kraus_sum_and_werner_witness",
+    "kraus_terms": [
+      {
+        "s": [
+          17,
+          40
+        ],
+        "r": [
+          3,
+          40
+        ],
+        "K": [
+          71,
+          800
+        ]
+      },
+      {
+        "s": [
+          17,
+          40
+        ],
+        "r": [
+          3,
+          40
+        ],
+        "K": [
+          71,
+          800
+        ]
+      },
+      {
+        "s": [
+          1,
+          10
+        ],
+        "r": [
+          1,
+          10
+        ],
+        "K": [
+          1,
+          20
+        ]
+      }
+    ],
+    "verify_werner_qubit_projection": true
+  }
+}

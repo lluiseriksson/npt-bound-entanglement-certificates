@@ -1,0 +1,36 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C03",
+  "mode": "symmetry_block_ldlt",
+  "payload": {
+    "block_type": "B1",
+    "operator": "J_plus_Q",
+    "m_pi": [
+      88,
+      77,
+      16,
+      24,
+      24,
+      16,
+      380,
+      40,
+      -288,
+      128,
+      -525,
+      760,
+      -288,
+      -525,
+      884,
+      -876,
+      612,
+      -756,
+      128,
+      760,
+      -876,
+      2060,
+      -756,
+      -172
+    ],
+    "expected_rank": 1
+  }
+}

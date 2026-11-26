@@ -1,0 +1,35 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C13",
+  "mode": "kernel_and_tensor_positivity",
+  "payload": {
+    "submode": "eq2d_kernel_audit",
+    "m_pi": [
+      88,
+      77,
+      16,
+      24,
+      24,
+      16,
+      380,
+      40,
+      -288,
+      128,
+      -525,
+      760,
+      -288,
+      -525,
+      884,
+      -876,
+      612,
+      -756,
+      128,
+      760,
+      -876,
+      2060,
+      -756,
+      -172
+    ],
+    "check_all_4096_x_64": true
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C15",
+  "mode": "coherence_and_bell_fidelity",
+  "payload": {
+    "submode": "lemma5_population_and_coherence",
+    "a00": [
+      17,
+      40
+    ],
+    "a01": [
+      3,
+      40
+    ],
+    "a10": [
+      1,
+      40
+    ],
+    "a11": [
+      3,
+      40
+    ],
+    "b00": [
+      0,
+      1
+    ],
+    "b01": [
+      0,
+      1
+    ],
+    "b10": [
+      1,
+      20
+    ],
+    "b11": [
+      7,
+      20
+    ],
+    "coherence_K": [
+      71,
+      400
+    ]
+  }
+}

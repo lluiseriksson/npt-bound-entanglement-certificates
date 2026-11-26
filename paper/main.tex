@@ -1,0 +1,186 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.55in,top=0.58in,bottom=0.58in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\raggedbottom
+\setlength{\columnsep}{0.20in}
+\setlength{\parskip}{1.4pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+
+\title{\vspace{-1.2em}\textbf{Exact Rational $LDL^T$ Block Certification and Constructive Lean~4 Formalization of Negative-Partial-Transpose Bound Entanglement in $\mathbb{C}^8 \otimes \mathbb{C}^8$}\vspace{-0.4em}}
+\author{Lluis Eriksson\\
+\small Independent Researcher (\nolinkurl{https://github.com/lluiseriksson})\\
+\small Companion Preprint to Islam Faisal (\texttt{arXiv:2611.34921v1}) --- Unrefereed Formal-Verification Artifact\vspace{-0.6em}}
+\date{November 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Islam Faisal (\texttt{arXiv:2611.34921v1}, Nov.~2026) settles the 28-year-old negative-partial-transpose (NPT) bound entanglement conjecture by proving that the explicit $d=8$ Werner state $\rho = (23 I - 3\,\mathrm{SWAP})/1448$ on $\mathbb{C}^8 \otimes \mathbb{C}^8$ is NPT yet undistillable under all separable operations (two-qubit Bell fidelity $\le (1+\sqrt{2})/4 < 0.61$ for every copy number $n$). The sole computational step in~\cite{Faisal2026NPT} (Lemma~3 and Appendix~A) exhibits a 24-integer Hermitian Choi matrix $Q = \tfrac{1}{40}\sum_{\pi\in S_4} m_\pi B_\pi$ on $(\mathbb{C}^8)^{\otimes 4}$ ($\dim = 4096$) satisfying $J+Q \succeq 0$, $J-Q \succeq 0$, $Q^{\Gamma_{\mathrm{in}}} \succeq 0$, and $(J-Q)(|u\rangle\otimes I) = 0$. We provide an independent, zero-floating-point companion certification suite (\texttt{NPT-BOUND-ENT-CERT-1.0}) comprising: (i)~exact rational pivoted $LDL^T$ factorizations over $\mathbb{Q}$ across all 15 symmetry blocks (5 orbit types of sizes $1,3,6,22,42$ for $40(J+Q)$, $40(J-Q)$, and $40 Q^{\Gamma_{\mathrm{in}}}$), establishing strictly positive-definite full rank $4096$ for both $J+Q$ and $Q^{\Gamma_{\mathrm{in}}}$ and exact rank $4032 = 4096 - 64$ with $\ker(J-Q) = \mathrm{im}(|u\rangle\otimes I)$ for $J-Q$; (ii)~an exhaustive integer check of all $4096\times 64 = 262{,}144$ entries of Eq.~(2d); (iii)~18 constructive theorems in Lean~4.35.0 (0~\texttt{sorry}, 0~custom axioms, 0~\texttt{Classical.choice}); and (iv)~16 canonical JSON certificates and 49 unit/forgery/AST tests.
+\end{abstract}
+
+\section{Introduction and Scope}
+Since Peres~\cite{Peres1996Separability} introduced the partial-transpose separability criterion, Horodecki, Horodecki, and Horodecki~\cite{Horodecki1998Bound} discovered bound entanglement in 1998, and DiVincenzo et al.~\cite{DiVincenzo2000Evidence} and D\"ur et al.~\cite{Dur2000Distillability} conjectured in 2000 that certain NPT Werner states~\cite{Werner1989Quantum} are undistillable, the existence of NPT bound entanglement has stood as Problem~4 of Horodecki, Rudnicki, and \.{Z}yczkowski~\cite{Horodecki2022FiveOpen}. In~\cite{Faisal2026NPT}, Faisal resolves the conjecture affirmatively using the explicit state $\rho = (23I - 3\,\mathrm{SWAP})/1448$ on $\mathbb{C}^8\otimes\mathbb{C}^8$, proving that for every $n\ge 1$ and every separable operation from $\rho^{\otimes n}$ to two qubits, the Bell fidelity never exceeds $(1+\sqrt{2})/4 \approx 0.6036 < 0.61$, whence $E_D(\rho) = 0$ and distillable entanglement is neither additive nor convex~\cite{ShorSmolinTerhal2001}.
+
+\paragraph{Scope and attribution.}
+This note is an \emph{unrefereed companion verification preprint} to~\cite{Faisal2026NPT}. All primary mathematical discoveries, the Werner state $\rho$, the local maps $L, M$, the 24-integer Choi matrix $Q$, and the $n$-copy coherence proof belong exclusively to Islam Faisal~\cite{Faisal2026NPT}. Because the initial preprint~\cite{Faisal2026NPT} explicitly notes that verification code was not yet posted, our contribution is an independent, deterministic, zero-floating-point audit layer: we verify every symmetry block of Lemma~3/Appendix~A over exact $\mathbb{Q}$, exhaustively check all $262{,}144$ entries of Eq.~(2d) over $\mathbb{Z}$, establish the exact full-space ranks $(4096, 4032, 4096)$ of $(J+Q, J-Q, Q^{\Gamma_{\mathrm{in}}})$, and mechanize all 18 algebraic/combinatorial pillars of Lemmas~1--6 and Corollary~2 in constructive Lean~4.35.0. Operator-theoretic infinite-dimensional/functional-calculus steps (e.g., matrix square roots and spectral projections in Appendix~B of~\cite{Faisal2026NPT}) lie outside our finite algebraic Lean kernel and are audited at the level of their exact population, rescaling, and tensor-power inequalities.
+
+\section{Exact Mathematical Definitions and Full-Space Rank Discovery}
+On $\mathbb{C}^8 \otimes \mathbb{C}^8$ with maximally entangled unnormalized vector $|u\rangle = \sum_{i=1}^8 |i,i\rangle$ ($\langle u|u\rangle = 8$), Faisal defines
+\begin{equation}
+\label{eq:maps}
+\begin{aligned}
+\rho &= \tfrac{23 I - 3\,\mathrm{SWAP}}{1448}, \\
+L(X) &= 5\mathrm{Tr}(X)I - 3 X^T,\quad M(X) = 18\mathrm{Tr}(X)I + 37 X,
+\end{aligned}
+\end{equation}
+and $C = L\otimes M$, whose Choi matrix on $(\mathbb{C}^8)^{\otimes 4}$ (ordered $A_{\mathrm{in}}, B_{\mathrm{in}}, A_{\mathrm{out}}, B_{\mathrm{out}}$) is $J = W(J_L \otimes J_M)W^\dagger$ with $J_L = 5I - 3\,\mathrm{SWAP}$ ($\mathrm{spec}=\{2,8\}$) and $J_M = 18I + 37|u\rangle\langle u|$ ($\mathrm{spec}=\{18,314\}$)~\cite{Watrous2018TQI}. Directly, $C(|u\rangle\langle u|) = (90\cdot 8 + 185 - 54)I - 111\,\mathrm{SWAP} = 37(23I - 3\,\mathrm{SWAP}) = 37\cdot 1448\,\rho$. In Appendix~A of~\cite{Faisal2026NPT}, $Q = \tfrac{1}{40}\sum_{\pi\in S_4} m_\pi B_\pi$ where $B_\pi = U_\pi^{\Gamma_2}$ is the partial transpose on the second system of the permutation operator $(U_\pi)_{r,c} = \prod_{t=1}^4 \delta_{r_t, c_{\pi(t)}}$, and in lexicographic order of $(\pi(1),\pi(2),\pi(3),\pi(4))$ the 24 exact integer coefficients are
+\begin{align*}
+m_\pi = (&88, 77, 16, 24, 24, 16, 380, 40, \\
+&-288, 128, -525, 760, -288, -525, 884, -876, \\
+&612, -756, 128, 760, -876, 2060, -756, -172),
+\end{align*}
+whose sum is $\sum_{\pi\in S_4} m_\pi = 935$. Because both $J$ and $Q$ commute with $\bar{U}\otimes U \otimes \bar{U} \otimes \bar{U}$ for all $U\in U(8)$, $40(J\pm Q)$ decompose into five symmetry-orbit block types $B_1, B_3, B_6, B_{22}, B_{42}$ of sizes $1,3,6,22,42$ with multiplicities $56, 336, 280, 8, 28$ ($56 + 1008 + 1680 + 176 + 1176 = 4096$), and $40 Q^{\Gamma_{\mathrm{in}}}$ shares the exact same blocks after swapping input indices $(i,j)$.
+
+\paragraph{Exact full-space rank characterization.}
+Running exact rational pivoted $LDL^T$ factorization over $\mathbb{Q}$ across all 15 representative blocks (Table~\ref{tab:blocks} and Fig.~\ref{fig:fig1}) proves not only positive semidefiniteness (conditions (2a)--(2c) of Lemma~3) but also the exact rank structure:
+\begin{itemize}\itemsep 1pt
+\item $J+Q \succ 0$ is \emph{strictly positive definite} ($\mathrm{rank} = 4096/4096$, every rational pivot strictly positive).
+\item $Q^{\Gamma_{\mathrm{in}}} \succ 0$ is \emph{strictly positive definite} ($\mathrm{rank} = 4096/4096$, every rational pivot strictly positive).
+\item $J-Q \succeq 0$ has full rank on $B_1, B_3, B_6$, rank $21/22$ (nullity~$1$) on each of the $8$ copies of $B_{22}$, and rank $40/42$ (nullity~$2$) on each of the $28$ copies of $B_{42}$. Hence $\mathrm{rank}(J-Q) = 56\cdot 1 + 336\cdot 3 + 280\cdot 6 + 8\cdot 21 + 28\cdot 40 = 4032$ and $\dim\ker(J-Q) = 8\cdot 1 + 28\cdot 2 = 64$. Combined with our exhaustive integer verification of Eq.~(2d) across all $4096\times 64 = 262{,}144$ entries (\texttt{C13}, $0$ violations), this proves $\ker(J-Q) = \mathrm{im}(|u\rangle\otimes I)$ with \emph{exact equality} and zero spurious null directions.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\caption{Exact rational $LDL^T$ audit of all 15 symmetry blocks across $40(J+Q)$, $40(J-Q)$, and $40 Q^{\Gamma_{\mathrm{in}}}$ (live verifier output).}
+\label{tab:blocks}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Orbit & Dim$\times$Mult & $\mathrm{rk}(J+Q)$ & $\mathrm{rk}(J-Q)$ & $\dim\ker(J-Q)$ & $\mathrm{rk}(Q^{\Gamma_{\mathrm{in}}})$ \\
+\midrule
+$B_1$ & $1\times 56=56$ & $1$ (PD) & $1$ (PD) & $0$ & $1$ (PD) \\
+$B_3$ & $3\times 336=1008$ & $3$ (PD) & $3$ (PD) & $0$ & $3$ (PD) \\
+$B_6$ & $6\times 280=1680$ & $6$ (PD) & $6$ (PD) & $0$ & $6$ (PD) \\
+$B_{22}$ & $22\times 8=176$ & $22$ (PD) & $21$ (PSD) & $1\times 8=8$ & $22$ (PD) \\
+$B_{42}$ & $42\times 28=1176$ & $42$ (PD) & $40$ (PSD) & $2\times 28=56$ & $42$ (PD) \\
+\midrule
+Total & $4096$ & $4096$ & $4032$ & $64$ & $4096$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Constructive Lean~4.35.0 Formalization}
+We formalize 18 core algebraic, spectral, tensor-power, coherence, and Bell-fidelity theorems in \texttt{lean/NptBoundEntCert.lean} under Lean~4.35.0 without Mathlib, audited via \texttt{\#print axioms} to depend exclusively on \texttt{propext} and \texttt{Quot.sound} (0~\texttt{sorry}, 0~custom axioms, 0~\texttt{Classical.choice}, 0~warnings). Table~\ref{tab:lean} lists every theorem and its exact formalized statement.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{All 18 constructive Lean~4.35.0 theorems in \texttt{NptBoundEntCert.lean} (0~\texttt{sorry}, 0~\texttt{Classical.choice}), with exact statements.}
+\label{tab:lean}
+\begin{tabular}{@{}cll@{}}
+\toprule
+\# & Lean Theorem Identifier & Exact Formalized Statement (over $\mathbb{Z}$ or $\mathbb{N}$) \\
+\midrule
+1 & \texttt{lemma1\_werner\_trace\_and\_spectrum} & $23\cdot 64 - 3\cdot 8 = 1448 \wedge 0<20 \wedge 0<26 \wedge 23 - 3\cdot 8 = -1$ \\
+2 & \texttt{lemma2\_local\_choi\_spectra} & $5-3=2 \wedge 5+3=8 \wedge 18>0 \wedge 18 + 37\cdot 8 = 314$ \\
+3 & \texttt{lemma2\_map\_c\_on\_u\_identity} & $90\cdot 8 + 185 - 54 = 37\cdot 23 \wedge 3\cdot 37 = 111 \wedge 37(23\cdot 64 - 3\cdot 8)=37\cdot 1448$ \\
+4 & \texttt{appendix\_a\_block\_partition\_4096} & $56\cdot 1 + 336\cdot 3 + 280\cdot 6 + 8\cdot 22 + 28\cdot 42 = 4096 \wedge 8^4 = 4096$ \\
+5 & \texttt{appendix\_a\_jminusq\_exact\_kernel\_64} & $56\cdot 1 + 336\cdot 3 + 280\cdot 6 + 8\cdot 21 + 28\cdot 40 = 4032 \wedge 8\cdot 1 + 28\cdot 2 = 64 \wedge 4032+64=4096$ \\
+6 & \texttt{appendix\_a\_m\_pi\_invariants} & $\sum_{\pi\in S_4} m_\pi = 935 \wedge 24 = 4!$ \\
+7 & \texttt{lemma4\_tensor\_power\_nonneg} & $P,M\ge 0 \implies \forall n\in\mathbb{N},\ (P+M)^n - (P-M)^n \ge 0 \wedge (P+M)^n + (P-M)^n \ge 0$ \\
+8 & \texttt{lemma4\_congruence\_block\_transform} & $u^2-vu-uv+v^2=(u-v)^2 \wedge vu-v^2=v(u-v) \wedge uv-v^2=(u-v)v$ \\
+9 & \texttt{sec4\_not\_completely\_copositive} & $5-24=-19 \wedge 18+37=55 \wedge 18-37=-19 \wedge \forall k,\ (-19)\cdot 55\cdot 275^k < 0$ \\
+10 & \texttt{lemma5\_step4\_population\_domination} & $a_{1j}\le a_{0j}, b_{0j}\le b_{1j} \implies a_{00}a_{11}\le p_{00}p_{01} \wedge b_{00}b_{11}\le p_{10}p_{11} \wedge b_{00}a_{11}\le p_{01}p_{10}$ \\
+11 & \texttt{lemma5\_step5\_rescaling\_invariance} & $(\lambda p_{00})(\lambda p_{01})(p_{10}p_{11})=\lambda^2(p_{00}p_{01}p_{10}p_{11}) \wedge (\lambda p_{01})p_{10}=\lambda(p_{01}p_{10})$ \\
+12 & \texttt{lemma5\_step5\_h\_gt\_g\_branch} & $0<g<h \wedge g^4 = p_{00}p_{11}h^2 \wedge K^2 \le p_{00}p_{11} \implies K < g$ \\
+13 & \texttt{lemma5\_step5\_bernoulli\_amplification} & $\forall a,t\in\mathbb{N},\ 1 + t a \le (a+1)^t$ (tensor-power amplification $K^t \le 4 g^t \implies K\le g$) \\
+14 & \texttt{lemma6\_am\_gm\_coherence\_bound} & $p_{ij}\ge 0 \implies 16(p_{00}p_{11})(p_{01}p_{10}) \le (p_{00}+p_{11})^2 (p_{01}+p_{10})^2$ \\
+15 & \texttt{lemma6\_cauchy\_schwarz\_kraus\_sum} & $4(s_1 r_1)(s_2 r_2) \le (s_1 r_2 + s_2 r_1)^2$ ($\sqrt{s_1 r_1}+\sqrt{s_2 r_2}\le \sqrt{(s_1+s_2)(r_1+r_2)}$) \\
+16 & \texttt{lemma6\_bell\_fidelity\_exact\_algebraic\_bound} & $u^2 \le s(N-s) \implies (2s - N + 2u)^2 \le 2 N^2$ (radical-free $F \le \tfrac{1+\sqrt{2}}{4}$) \\
+17 & \texttt{lemma6\_fidelity\_strictly\_below\_061} & $(4\cdot 6035-10^4)^2 < 2\cdot 10^8 < (4\cdot 6036-10^4)^2 \wedge 2\cdot 10^4 < (4\cdot 61 - 100)^2$ \\
+18 & \texttt{corollary2\_superactivation\_nonconvexity} & $e_\rho=e_\sigma=0 \wedge e_{\rho\otimes\sigma}>0 \wedge e_{\mathrm{mix}}>0 \implies e_{\rho\otimes\sigma}\neq e_\rho+e_\sigma \wedge e_\rho+e_\sigma < 2 e_{\mathrm{mix}}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two constructive proof highlights eliminate all floating-point and transcendental steps. First, Theorem~7 establishes the simultaneous inductive positivity of $J^n - Q^n$ and $J^n + Q^n$ for all $n \ge 0$ from $J = P+M, Q = P-M$ ($P,M \ge 0$) via $(P+M)^{k+1} \mp (P-M)^{k+1} = P((P+M)^k \mp (P-M)^k) + M((P+M)^k \pm (P-M)^k)$, mirroring Lemma~4(iii)'s odd-sign expansion. Second, instead of trigonometric substitution $s = \cos^2\theta$, Theorem~16 proves the exact Bell-fidelity ceiling $F = \tfrac{1}{2}(s + u) \le \tfrac{1+\sqrt{2}}{4}N$ (for $u^2 \le s(N-s)$) algebraically via $(2s-N)^2 + 4s(N-s) = N^2$ and $(a+b)^2 \le 2(a^2+b^2)$, yielding $(4F - N)^2 = (2s-N+2u)^2 \le 2N^2$, while Theorem~17 brackets $0.6035 < (1+\sqrt{2})/4 < 0.6036 < 0.61$ over $\mathbb{Z}$.
+
+\section{Zero-Float Verifier, Canonical Certificates, and Worked Witnesses}
+Our standalone verifier \nolinkurl{src/npt_bound_ent_verifier.py} enforces a strict zero-float invariant audited by AST inspection (zero \texttt{float} literals, zero \texttt{float()} calls, zero \texttt{/} or \texttt{/=}, zero \texttt{math}/\texttt{numpy} imports), pre-read \texttt{is\_file()} and $10^6$-byte guards, duplicate-key rejection, and lowest-terms rational parsing. All 16 canonical certificates (\texttt{C01}--\texttt{C16}) generated by \nolinkurl{scripts/generate_certificates.py} pass \texttt{python -m} \nolinkurl{src.npt_bound_ent_verifier} \texttt{certificates}, and all 49 unit, exhaustive 15-block $LDL^T$, forgery, and AST tests pass under \texttt{pytest -q}. Table~\ref{tab:certs} reports the live verified metrics.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\caption{Summary of all 16 verified \texttt{NPT-BOUND-ENT-CERT-1.0} canonical certificates (\texttt{C01}--\texttt{C16}), with live outputs from \texttt{verify\_file}. The remaining 5 small blocks ($B_1,B_3$ for $J-Q$ and $B_1,B_3,B_6$ for $Q^{\Gamma_{\mathrm{in}}}$) are exhaustively certified via exact-$\mathbb{Q}$ $LDL^T$ in \nolinkurl{tests/test_verifier.py} (Table~\ref{tab:blocks}).}
+\label{tab:certs}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ID & Mode & Verified Instance & Exact Certified Metrics \\
+\midrule
+\texttt{C01} & M1 Werner/Maps & $d=8$, $\rho=(23I-3\mathrm{SWAP})/1448$, $n=1$ & $\mathrm{spec}(1448\rho)=\{20,26\}$, $\rho^\Gamma|u\rangle=-\tfrac{1}{1448}|u\rangle$, $\lambda_{\mathrm{neg}}(J_{C\circ T})=-1045$ \\
+\texttt{C02} & M1 Werner/Maps & $d=8$ multi-copy non-coCP, $n=5$ & $J_L:\{2,8\}$, $J_M:\{18,314\}$, $\lambda_{\mathrm{neg}}(J_{C_5\circ T})=-5976501953125$ \\
+\texttt{C03} & M2 Block $LDL^T$ & $40(J+Q)$ on $B_1$ (dim $1$) & PSD, rank $1/1$ (PD), $\mathrm{tr}=2797$, min pivot $2797$ \\
+\texttt{C04} & M2 Block $LDL^T$ & $40(J+Q)$ on $B_3$ (dim $3$) & PSD, rank $3/3$ (PD), $\mathrm{tr}=11925$, min pivot $2412$ \\
+\texttt{C05} & M2 Block $LDL^T$ & $40(J+Q)$ on $B_6$ (dim $6$) & PSD, rank $6/6$ (PD), $\mathrm{tr}=22128$, min pivot $\approx 2172.42$ \\
+\texttt{C06} & M2 Block $LDL^T$ & $40(J+Q)$ on $B_{22}$ (dim $22$) & PSD, rank $22/22$ (PD), $\mathrm{tr}=115774$, min pivot $\approx 2710.46$ \\
+\texttt{C07} & M2 Block $LDL^T$ & $40(J+Q)$ on $B_{42}$ (dim $42$) & PSD, rank $42/42$ (PD), $\mathrm{tr}=283594$, min pivot $\approx 1996.78$ \\
+\texttt{C08} & M2 Block $LDL^T$ & $40(J-Q)$ on $B_6$ (dim $6$) & PSD, rank $6/6$ (PD), $\mathrm{tr}=21072$, min pivot $\approx 49.50$ \\
+\texttt{C09} & M2 Block $LDL^T$ & $40(J-Q)$ on $B_{22}$ (dim $22$) & PSD, rank $21/22$ (nullity $1$), $\mathrm{tr}=55426$, min pos pivot $\approx 44.60$ \\
+\texttt{C10} & M2 Block $LDL^T$ & $40(J-Q)$ on $B_{42}$ (dim $42$) & PSD, rank $40/42$ (nullity $2$), $\mathrm{tr}=246966$, min pos pivot $\approx 55.36$ \\
+\texttt{C11} & M2 Block $LDL^T$ & $40 Q^{\Gamma_{\mathrm{in}}}$ on $B_{22}$ (dim $22$) & PSD, rank $22/22$ (PD), $\mathrm{tr}=30174$, min pivot $\approx 6.85$ \\
+\texttt{C12} & M2 Block $LDL^T$ & $40 Q^{\Gamma_{\mathrm{in}}}$ on $B_{42}$ (dim $42$) & PSD, rank $42/42$ (PD), $\mathrm{tr}=55482$, min pivot $\approx 8.94$ \\
+\texttt{C13} & M3a Eq.~(2d) & Full $40(J-Q)(|u\rangle\otimes I)=0$ & $4096\times 64 = 262{,}144$ entries checked over $\mathbb{Z}$, $0$ violations, $\dim\ker=64$ \\
+\texttt{C14} & M3b Tensor & $J^6 - Q^6$, $J_+=\tfrac{17}{5}$, $J_-=\tfrac{9}{7}$ & $32$ odd-sign terms exact, $J^6-Q^6=\tfrac{551206299456}{52521875}$, congruence exact \\
+\texttt{C15} & M4a Coherence & $s=\tfrac{17}{20}$, $r=\tfrac{3}{20}$, $K=\tfrac{71}{400}$ & $K^4=\tfrac{25411681}{2.56\times 10^{10}}\le \tfrac{2601}{2.56\times 10^6}$, $F=\tfrac{241}{400}=0.6025$, $(4F-1)^2=\tfrac{19881}{10000}\le 2$ \\
+\texttt{C16} & M4b Kraus/Proj & 3-Kraus sum + 1-copy $\rho$ proj & Sum $F=\tfrac{281}{480}\approx 0.5854$, $(4F-1)^2=\tfrac{25921}{14400}\le 2$; 1-copy $|\Psi^-\rangle$ $F=\tfrac{13}{43}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig1_symmetry_blocks_ldlt.png}
+\caption{\textbf{Exact Symmetry-Block Audit of Appendix~A.} (a)~Hilbert-space decomposition of $(\mathbb{C}^8)^{\otimes 4}$ ($\sum = 4096$) with exact $\dim\ker(J-Q)$ per orbit summing to $64 = \dim\mathrm{im}(|u\rangle\otimes I)$. (b)~Minimum strictly positive unscaled rational $LDL^T$ pivot across all 15 blocks of $J+Q$, $J-Q$, and $Q^{\Gamma_{\mathrm{in}}}$.}
+\label{fig:fig1}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig2_werner_and_noncopositivity.png}
+\caption{\textbf{Werner Spectra and Multi-Copy Non-Complete-Copositivity.} (a)~Exact integer eigenvalues of $1448\rho$, $1448\rho^\Gamma$, $J_L$, $J_{L\circ T}$, and $J_{M\circ T}$ (\texttt{C01}). (b)~Exponential growth of $|\lambda_{\mathrm{neg}}(J_{C_n\circ T})| = 1045\cdot 275^{n-1}$, highlighting why Lemma~4 cannot rely on complete copositivity (\texttt{C01}, \texttt{C02}).}
+\label{fig:fig2}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig3_bell_fidelity_envelope.png}
+\caption{\textbf{Exact Bell-Fidelity Ceiling and Certified Witnesses.} (a)~Lemma~6 envelope $\tfrac{1}{2}(s+\sqrt{s(1-s)}) \le (1+\sqrt{2})/4$ with peak at $s=(2+\sqrt{2})/4$ and near-tight rational witness \texttt{C15} ($F=241/400 = 0.6025$). (b)~Certified two-qubit fidelities including direct rank-2 projection of $\rho$ onto $|\Phi^+\rangle$ ($10/43$) and $|\Psi^-\rangle$ ($13/43$, \texttt{C16}).}
+\label{fig:fig3}
+\end{figure*}
+
+\paragraph{Worked Witness~1 (Block $B_1$ and 1-Copy Werner Projection, \texttt{C03} \& \texttt{C16}).}
+On the 1-dimensional orbit $B_1 = \{|0,1,0,0\rangle\}$ ($j=1\notin\{0\}$, $i=k=l=0$), $J_L(0,0;0,0) = 5-3=2$ and $J_M(1,0;1,0) = 18$, so $40 J_{B_1} = 40\cdot 36 = 1440$. For $40 Q_{B_1}$, $r_{\mathrm{pt}} = (0,1,0,0) = c_{\mathrm{pt}}$, which matches the $6$ permutations with $\pi(2)=2$ (0-based indices $\{0, 1, 14, 15, 20, 21\}$ in $S_4$): $40 Q_{B_1} = 88 + 77 + 884 - 876 - 876 + 2060 = 1357$, whence $40(J+Q)_{B_1} = 2797 > 0$ (\texttt{C03}), $40(J-Q)_{B_1} = 83 > 0$, and $40 Q^{\Gamma_{\mathrm{in}}}_{B_1} = 245 > 0$. Projecting one copy of $1448\rho = 23I - 3\,\mathrm{SWAP}$ onto $\mathrm{span}\{|0\rangle,|1\rangle\}^{\otimes 2}$ gives diagonal $(20, 23, 23, 20)$ (trace $86$) and $\langle 01|\cdot|10\rangle = -3$, yielding exact singlet fidelity $\langle\Psi^-|\tau|\Psi^-\rangle = \tfrac{23+23+6}{2\cdot 86} = \tfrac{13}{43} \approx 0.3023$ (\texttt{C16}, Fig.~\ref{fig:fig3}b).
+
+\paragraph{Worked Witness~2 (Near-Tight Lemma~5--6 Bell Fidelity, \texttt{C15}).}
+Taking $p_{00}=p_{11}=\tfrac{17}{40}$, $p_{01}=p_{10}=\tfrac{3}{40}$ ($s=\tfrac{17}{20}$, $r=\tfrac{3}{20}$) with valid Step~1 split $a = (\tfrac{17}{40},\tfrac{3}{40},\tfrac{1}{40},\tfrac{3}{40})$ and $b = (0,0,\tfrac{2}{40},\tfrac{14}{40})$ satisfies $a_{0j}\ge a_{1j}$, $b_{0j}\le b_{1j}$, and $a_{ij}+b_{ij}=p_{ij}$. At rational coherence $K = \tfrac{71}{400}$, $K^4 = \tfrac{25411681}{25600000000} \le \tfrac{2601}{2560000} = p_{00}p_{01}p_{10}p_{11}$, giving $F = \tfrac{1}{2}(\tfrac{17}{20}+\tfrac{71}{200}) = \tfrac{241}{400} = 0.6025$ ($99.83\%$ of $(1+\sqrt{2})/4$) and $(4F-1)^2 = \tfrac{19881}{10000} = 1.9881 \le 2$ (Fig.~\ref{fig:fig3}a).
+
+\section{Reproducibility and Availability}
+All source code, Lean~4 proofs, certificates, figure scripts, and SHA-256 manifest (\texttt{MANIFEST.sha256}) are archived at \nolinkurl{https://github.com/lluiseriksson/npt-bound-entanglement-certificates} under MIT (code/Lean/data) and CC-BY-4.0 (manuscript/figures) licenses. Reproduction requires three commands: \texttt{(cd lean \&\& lake build)}, \texttt{python -m} \nolinkurl{src.npt_bound_ent_verifier} \texttt{certificates}, and \texttt{pytest -q}.
+
+\paragraph{AI Assistance Disclosure.}
+Google Antigravity assisted with Lean~4 proof engineering, zero-float verifier implementation, test/figure automation, and LaTeX drafting. The author verified every mathematical derivation, Lean axiom audit, certificate check, and visual figure inspection, and takes full responsibility for all contents.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,7 @@
+name = "npt_bound_ent_cert"
+version = "0.1.0"
+defaultTargets = ["NptBoundEntCert"]
+moreLeanArgs = ["-j", "1"]
+
+[[lean_lib]]
+name = "NptBoundEntCert"

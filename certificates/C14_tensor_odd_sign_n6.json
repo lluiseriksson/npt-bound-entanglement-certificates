@@ -1,0 +1,25 @@
+{
+  "schema_version": "NPT-BOUND-ENT-CERT-1.0",
+  "cert_id": "C14",
+  "mode": "kernel_and_tensor_positivity",
+  "payload": {
+    "submode": "odd_sign_tensor_expansion",
+    "n_copies": 6,
+    "j_plus": [
+      17,
+      5
+    ],
+    "j_minus": [
+      9,
+      7
+    ],
+    "u_val": [
+      8,
+      1
+    ],
+    "v_val": [
+      3,
+      1
+    ]
+  }
+}
